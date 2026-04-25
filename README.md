@@ -34,7 +34,7 @@ This section includes the necessary steps to train World-GAN on your system.
 
 ### Python
 
-You will need [Python 3](https://www.python.org/downloads) and the packages specified in requirements.txt.
+You will need [Python 3.9](https://www.python.org/downloads) and the packages specified in requirements.txt.
 We recommend setting up a [virtual environment with pip](https://packaging.python.org/guides/installing-using-pip-and-virtual-environments/)
 and installing the packages there.
 
@@ -58,7 +58,7 @@ There are several command line options available for training. These are defined
 An example call which will train a 3-layer World-GAN *TODO* with 4000 iterations each scale would be:
 
 ```
-$ python main.py *TODO* --alpha 100 --niter 4000 --nfc 64
+$ python main.py --input_name my_world --alpha 100 --niter 4000 --nfc 64 --input_area_name swampSmall
 ```
 
 ### Generating samples
@@ -67,7 +67,7 @@ If you want to use your trained World-GAN to generate more samples, use `generat
 Make sure you define the path to a pretrained World-GAN and the correct input parameters it was trained with.
 
 ```
-$ python generate_samples.py  --out_ path/to/pretrained/World-GAN --input-dir input --input-name lvl_1-1.txt --num_layer 3 --alpha 100 --niter 4000 --nfc 64
+$ python generate_samples.py  --out_ path\to\wandb\model\eg:offline-run-20260424_172117-7s4g3bme\files --input_name my_world --alpha 100 --niter 4000 --nfc 64 --input_area_name swampSmall
 ```
 
 ### Experiments
