@@ -11,6 +11,7 @@ class Level_GeneratorConcatSkip2CleanAdd(nn.Module):
     def __init__(self, opt, use_softmax=True):
         super().__init__()
         self.is_cuda = torch.cuda.is_available()
+        print(self.is_cuda)
         self.use_softmax = use_softmax
         N = int(opt.nfc)
         dim = len(opt.level_shape)

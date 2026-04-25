@@ -12,13 +12,13 @@ from utils import set_seed, load_pkl
 
 
 class Config(Tap):
-    # game: Literal["minecraft"] = "minecraft"  # Which game is to be used? ONLY MINECRAFT
+    game: Literal["minecraft"] = "minecraft"  # Which game is to be used? ONLY MINECRAFT
     not_cuda: bool = False  # disables cuda
     netG: str = ""  # path to netG (to continue training)
     netD: str = ""  # path to netD (to continue training)
     manualSeed: Optional[int] = None
     out: str = "output"  # output directory
-    input_dir: str = "input/mario"  # input directory
+    input_dir: str = "input/minecraft"  # input directory
     input_name: str = "lvl_1-1.txt"  # input level filename
     # input level names (if multiple inputs are used)
     input_names: List[str] = ["lvl_1-1.txt", "lvl_1-2.txt"]
@@ -26,8 +26,8 @@ class Config(Tap):
     use_multiple_inputs: bool = False
 
     # if minecraft is used, which coords are used from the world? Which world do we save to?
-    input_area_name: str = "ruins"  # needs to be a string from the coord dictionary in input folder
-    output_dir: str = "../minecraft_worlds/"  # folder with worlds
+    input_area_name: str = "default"  # needs to be a string from the coord dictionary in input folder
+    output_dir: str = "input/minecraft"  # folder with worlds
     output_name: str = "Gen_Empty_World"  # name of the world to generate in
     sub_coords: List[float] = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0]  # defines which coords of the full coord are are
     # taken (if float -> percentage, if int -> absolute)
@@ -58,7 +58,7 @@ class Config(Tap):
                  underscores_to_dashes: bool = False,
                  explicit_bool: bool = False,
                  **kwargs):
-        super().__init__(args, underscores_to_dashes, explicit_bool, kwargs)
+        super().__init__(underscores_to_dashes=underscores_to_dashes, explicit_bool=explicit_bool)
 
     def process_args(self):
         self.device = torch.device("cpu" if self.not_cuda else "cuda:0")

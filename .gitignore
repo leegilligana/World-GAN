@@ -1,5 +1,7 @@
 wandb/
 venv/
+.venv/
+.output/wandb
 .idea/
 output/
 .vscode/
@@ -31,3 +33,5 @@ dropbox
 !/ablation/*/runs.txt
 /minecraft/mineways/*
 !minecraft/mineways/Readme.md
+/input/minecraft/Curr_Empty_World
+/input/minecraft/Gen_Empty_World

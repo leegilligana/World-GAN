@@ -279,6 +279,7 @@ def save_oh_to_wrld_directly(input_dir, input_name, start_coords, oh_level, bloc
 def clear_empty_world(worlds_folder, empty_world_name='Curr_Empty_World'):
     src = os.path.join(worlds_folder, 'Empty_World')
     dst = os.path.join(worlds_folder, empty_world_name)
-    shutil.rmtree(dst)
+    if os.path.exists(dst):
+        shutil.rmtree(dst)
     shutil.copytree(src, dst)
 

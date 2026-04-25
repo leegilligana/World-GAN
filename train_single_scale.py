@@ -217,7 +217,7 @@ def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scal
                                f"D_real_grad@{current_scale}": diff_d_real,
                                f"D_fake_grad@{current_scale}": diff_d_fake,
                                },
-                              step=step, sync=False)
+                              step=step)
                 optimizerD.step()
 
                 if opt.use_multiple_inputs:
@@ -267,7 +267,7 @@ def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scal
             wandb.log({f"noise_amplitude@{current_scale}": opt.noise_amp,
                        f"rec_loss@{current_scale}": rec_loss.item(),
                        f"G_grad@{current_scale}": diff_g},
-                      step=step, sync=False, commit=True)
+                      step=step, commit=True)
 
         # Rendering and logging images of levels
         if epoch % 500 == 0 or epoch == (opt.niter - 1):
@@ -309,5 +309,5 @@ def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scal
 
     torch.save(z_opt, "%s/z_opt.pth" % opt.outf)
     save_networks(G, D, z_opt, opt)
-    wandb.save(opt.outf)
+    wandb.save(os.path.join(opt.outf, "*"))
     return z_opt, input_from_prev_scale, G

@@ -201,7 +201,7 @@ def generate_samples(generators, noise_maps, reals, noise_amplitudes, opt: Gener
                         curr_coords = [[0, real_level.shape[0]],
                                        [0, real_level.shape[1]],
                                        [0, real_level.shape[2]]]
-                        render_minecraft(opt.output_name, curr_coords, real_pth, "%d_real" % current_scale)
+                        # render_minecraft(opt.output_name, curr_coords, real_pth, "%d_real" % current_scale)
 
                 level = to_level(I_curr.detach(), token_list, opt.block2repr, opt.repr_type)
                 torch.save(level, "%s/torch_blockdata/%d_sc%d.pt" % (dir2save, n, current_scale))
