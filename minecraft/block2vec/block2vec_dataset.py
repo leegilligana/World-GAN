@@ -30,6 +30,7 @@ class Block2VecDataset(Dataset):
         self.x_dim = self.x_lims[1] - self.x_lims[0] - padding
         self.y_dim = self.y_lims[1] - self.y_lims[0] - padding
         self.z_dim = self.z_lims[1] - self.z_lims[0] - padding
+        logger.info("X limits: {}, Y limits: {}, Z limits: {}", self.x_lims, self.y_lims, self.z_lims)
         logger.info("Cutting {} x {} x {} volume from {}", self.x_dim,
                     self.y_dim, self.z_dim, self.input_world_path)
         self.neighbor_radius = neighbor_radius

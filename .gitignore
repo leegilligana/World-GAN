@@ -1,4 +1,5 @@
 wandb/
+input/minecraft/apoth
 venv/
 .venv/
 .output/wandb

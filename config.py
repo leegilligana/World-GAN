@@ -110,7 +110,7 @@ class Config(Tap):
             # self.block2repr = load_pkl('prim_cutout_representations_ruins',
             #                            prepath='/home/awiszus/Project/TOAD-GAN/input/minecraft/')
             self.block2repr = load_pkl("representations",
-                                        f"/home/schubert/projects/TOAD-GAN/input/minecraft/{self.input_area_name}/")
+                                        f"/input/minecraft/{self.input_area_name}/")
         
         else:
             AttributeError("unexpected repr_type, use [None, block2vec, autoencoder]")

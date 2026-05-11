@@ -9,7 +9,7 @@ import pytorch_lightning as pl
 import torch
 import torch.nn.functional as F
 import torch.optim as optim
-from fuzzywuzzy import process
+from thefuzz import process
 from loguru import logger
 from matplotlib import pyplot as plt
 from matplotlib import rcParams
@@ -30,9 +30,9 @@ class Block2VecArgs(Tap):
             os.path.dirname(__file__),
             "..",
             "..",
-            "..",
-            "minecraft_worlds",
-            "Drehmal v2.1 PRIMORDIAL",
+            "input",
+            "minecraft",
+            "apoth",
         )
     )
     output_path: str = os.path.join("output", "block2vec")
@@ -46,7 +46,7 @@ class Block2VecArgs(Tap):
         (60, 80),
         (1088, 1127),
     )
-    cutout_coords: bool = False
+    cutout_coords: bool = True
     neighbor_radius: int = 1
 
     def process_args(self) -> None:
@@ -63,7 +63,7 @@ class Block2VecArgs(Tap):
         self.input_world_coords = coords[self.world_coords_name]
         self.output_path = os.path.join(
             self.output_path, self.world_coords_name)
-        logger.info(self.output_path)
+        logger.info(self.input_world_coords)
 
 
 class Block2Vec(pl.LightningModule):
@@ -71,6 +71,7 @@ class Block2Vec(pl.LightningModule):
         super().__init__()
         self.args: Block2VecArgs = Block2VecArgs().from_dict(kwargs)
         self.save_hyperparameters()
+        logger.info(self.args.input_world_coords)
         self.dataset = Block2VecDataset(
             self.args.input_world_path,
             coords=self.args.input_world_coords,
@@ -106,6 +107,7 @@ class Block2Vec(pl.LightningModule):
             shuffle=True,
             pin_memory=True,
             num_workers=os.cpu_count() or 1,
+            persistent_workers=True,
         )
 
     def on_epoch_end(self):

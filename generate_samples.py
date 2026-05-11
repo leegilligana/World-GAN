@@ -77,6 +77,7 @@ def generate_samples(generators, noise_maps, reals, noise_amplitudes, opt: Gener
             if dim == 2:
                 os.makedirs("%s/txt" % dir2save, exist_ok=True)
         except OSError:
+            print("Directory already exists, continuing...")  # should not be a problem if we are just adding files to it
             pass
 
         if current_scale >= len(generators):
@@ -213,7 +214,6 @@ def generate_samples(generators, noise_maps, reals, noise_amplitudes, opt: Gener
                     obj_pth = "%s/objects/%d" % (dir2save, current_scale)
                     os.makedirs(obj_pth, exist_ok=True)
                     try:
-                        subprocess.call(["wine", '--version'])
                         # Minecraft World
                         len_n = math.ceil(math.sqrt(num_samples))  # we arrange our samples in a square in the world
                         x, z = np.unravel_index(n, [len_n, len_n])  # get x, z pos according to index n
@@ -227,6 +227,7 @@ def generate_samples(generators, noise_maps, reals, noise_amplitudes, opt: Gener
                                         [posz, posz + level.shape[2]]]
                         render_minecraft(opt.output_name, curr_coords, obj_pth, "%d" % n)
                     except OSError:
+                        print("Skipping rendering")
                         pass
 
                 # Save torch tensor

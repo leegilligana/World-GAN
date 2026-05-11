@@ -79,7 +79,6 @@ def train(real, opt: Config):
         # Multi Input is not tested for Minecraft
         for i, level in enumerate(real):
             try:
-                subprocess.call(["wine", '--version'])
                 obj_pth = os.path.join(opt.out_, "objects/real")
                 os.makedirs(obj_pth, exist_ok=True)
                 real_obj_pth = render_minecraft(opt.input_names[i], opt.coords, obj_pth, "real")
@@ -90,7 +89,6 @@ def train(real, opt: Config):
         # Default: One image
         try:
             # Check if wine is installed (Linux), then render
-            subprocess.call(["wine", '--version'])
             obj_pth = os.path.join(opt.out_, "objects/real")
             os.makedirs(obj_pth, exist_ok=True)
             real_obj_pth = render_minecraft(opt.input_name, opt.coords, obj_pth, "real")

@@ -21,7 +21,7 @@ class GenerateMCSamplesConfig(Config):
     num_samples: int = 10  # number of samples to be generated
     # save_tensors: bool = False  # save pytorch .pt tensors?
     not_cuda: bool = False  # disables cuda
-    render_obj: bool = False  # if True make .obj files
+    render_obj: bool = True  # if True make .obj files
 
     use_edited_b2v: bool = False  # Are we using the edited block2vec space or the normal one? (only with block2vec)
 
@@ -56,7 +56,8 @@ if __name__ == '__main__':
         opt.block2repr = load_pkl('edited_representations',
                                   prepath='/home/awiszus/Project/TOAD-GAN/input/minecraft/')
         # update token_list for rendering purposes
-        # opt.token_list = adjust_token_list(opt.token_list)
+        print("Using edited block2vec space, adjusting token list for rendering...")
+        opt.token_list = adjust_token_list(opt.token_list)
     else:
         prefix = "arbitrary"
         # prefix = "all_scales"

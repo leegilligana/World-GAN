@@ -228,6 +228,7 @@ def save_level_to_world(input_dir, input_name, start_coords, bdata_level, token_
     if not props:
         props = [{} for _ in range(len(token_list))]
 
+    print("Saving level to world...")
     with World(input_name, input_dir, debug=debug) as wrld:
         # clear area with air
         # cvs = Canvas(wrld)

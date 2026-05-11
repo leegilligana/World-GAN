@@ -45,7 +45,6 @@ def main():
 
     # Check if wine is available to use (Linux) and clear the MC world examples will be saved to
     try:
-        subprocess.call(["wine", "--version"])
         clear_empty_world(opt.output_dir, opt.output_name)
     except OSError:
         pass
@@ -77,7 +76,7 @@ def main():
         use_reals = reals
         use_maps = noise_maps
     generate_samples(generators, use_maps, use_reals,
-                     noise_amplitudes, opt, render_images=False, num_samples=100, in_s=in_s)
+                     noise_amplitudes, opt, render_images=True, num_samples=10, in_s=in_s)
 
 
 if __name__ == "__main__":
