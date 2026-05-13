@@ -22,6 +22,6 @@ class SkipGramModel(nn.Module):
         score = self.output(emb_target)
         score = F.log_softmax(score, dim=-1)
 
-        losses = torch.stack([F.nll_loss(score, context_word)
+        losses = torch.stack([F.nll_loss(score, context_word.long())
                               for context_word in context.transpose(0, 1)])
         return losses.mean()

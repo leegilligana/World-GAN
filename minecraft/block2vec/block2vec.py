@@ -14,9 +14,10 @@ from loguru import logger
 from matplotlib import pyplot as plt
 from matplotlib import rcParams
 from matplotlib.font_manager import FontProperties
-from minecraft.block2vec.block2vec_dataset import Block2VecDataset
-from minecraft.block2vec.image_annotations_3d import ImageAnnotations3D
-from minecraft.block2vec.skip_gram_model import SkipGramModel
+from block2vec_dataset import Block2VecDataset
+from image_annotations_3d import ImageAnnotations3D
+from image_annotations_2d import ImageAnnotations2D
+from skip_gram_model import SkipGramModel
 from sklearn.metrics import ConfusionMatrixDisplay
 from tap import Tap
 from torch.utils.data import DataLoader
@@ -36,8 +37,8 @@ class Block2VecArgs(Tap):
         )
     )
     output_path: str = os.path.join("output", "block2vec")
-    emb_dimension: int = 32
-    epochs: int = 30
+    emb_dimension: int = 16
+    epochs: int = 50
     batch_size: int = 256
     initial_lr: float = 1e-3
     world_coords_name: str = "ruins"
@@ -106,11 +107,10 @@ class Block2Vec(pl.LightningModule):
             batch_size=self.args.batch_size,
             shuffle=True,
             pin_memory=True,
-            num_workers=os.cpu_count() or 1,
-            persistent_workers=True,
+            num_workers=0,
         )
 
-    def on_epoch_end(self):
+    def on_train_end(self):
         embedding_dict = self.save_embedding(
             self.dataset.idx2block, self.args.output_path
         )
@@ -121,13 +121,18 @@ class Block2Vec(pl.LightningModule):
     def read_texture(self, block: str):
         if block not in self.textures and block != "air":
             texture_candidates = Path(
-                "/home/schubert/projects/TOAD-GAN/minecraft/block2vec/textures"
+                r"C:\Users\aidan\source\repos\World-GAN\block"
             ).glob("*.png")
             # use of absolute path is intentional
             match = process.extractOne(block, texture_candidates)
             if match is not None:
                 logger.info("Matches {} with {} texture file", block, match[0])
-                self.textures[block] = plt.imread(match[0])
+                img = plt.imread(match[0])
+                img[0, :] = 0
+                img[-1, :] = 0
+                img[:, 0] = 0  
+                img[:, -1] = 0
+                self.textures[block] = img[:16, :16, :4]
         if block not in self.textures:
             self.textures[block] = np.ones(shape=[16, 16, 3])
         return self.textures[block]
@@ -149,6 +154,30 @@ class Block2Vec(pl.LightningModule):
         return embedding_dict
 
     def plot_embeddings(self, embedding_dict: Dict[str, np.ndarray], output_path: str):
+        self.plot_embeddings_3d(embedding_dict, output_path)
+        self.plot_embeddings_2d(embedding_dict, output_path)
+
+    def plot_embeddings_2d(self, embedding_dict: Dict[str, np.ndarray], output_path: str):
+        fig = plt.figure(figsize=(10, 10))
+        ax = fig.add_subplot(111)
+        legend = [label.replace("minecraft:", "")
+                  for label in embedding_dict.keys()]
+        texture_imgs = [self.read_texture(block) for block in legend]
+        embeddings = torch.stack(list(embedding_dict.values())).numpy()
+        if embeddings.shape[-1] != 2:
+            embeddings_2d = umap.UMAP(
+                n_neighbors=5, min_dist=0.3, n_components=2
+            ).fit_transform(embeddings)
+        else:
+            embeddings_2d = embeddings
+        for embedding in embeddings_2d:
+            ax.scatter(*embedding, alpha=0)
+        ia = ImageAnnotations2D(embeddings_2d, texture_imgs, legend, ax)
+        plt.tight_layout()
+        plt.savefig(os.path.join(output_path, "scatter_2d.png"), dpi=300)
+        plt.close("all")
+
+    def plot_embeddings_3d(self, embedding_dict: Dict[str, np.ndarray], output_path: str):
         fig = plt.figure(figsize=(10, 10))
         ax = fig.add_subplot(111, projection="3d")
         legend = [label.replace("minecraft:", "")
