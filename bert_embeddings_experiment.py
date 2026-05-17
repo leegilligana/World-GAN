@@ -7,7 +7,9 @@ model = transformers.BertModel.from_pretrained('bert-base-uncased')
 model.eval()
 tokenizer = transformers.BertTokenizer.from_pretrained('bert-base-uncased')
 
-prepath = "/home/schubert/projects/TOAD-GAN/input/minecraft/ruins/"
+location = "swamp"
+prepath = "C:\\Users\\aidan\\source\\repos\\World-GAN\\output\\block2vec\\" + location + "\\"
+output_path = "C:\\Users\\aidan\\source\\repos\\World-GAN\\output\\bert_embeddings\\" + location + "\\"
 token_dict = load_pkl(
     "representations", prepath)
 token_list = list(token_dict.keys())
@@ -24,4 +26,6 @@ with torch.no_grad():
         final_layer_embeddings = bert_output[0][-1]
         natural_token_dict[token] = final_layer_embeddings[0]
 
-save_pkl(natural_token_dict, "natural_representations", prepath)
+save_pkl(natural_token_dict, "natural_representations", output_path)
+
+# %%
