@@ -1,0 +1,24 @@
+services:
+  worldgan:
+    environment:
+      WANDB_MODE: "offline"
+    build: .
+    container_name: worldgan
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+           - driver: cdi
+             capabilities: [gpu]
+             device_ids:
+                - nvidia.com/gpu=all
+
+    volumes:
+      - .:/app
+
+    working_dir: /app
+    stdin_open: true
+    tty: true
+    
+    command: python main.py --input_name apoth --alpha 100 --niter 4000 --nfc 64 --input_area_name swamp
