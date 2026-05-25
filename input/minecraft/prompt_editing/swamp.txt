@@ -1,0 +1,28 @@
+acacia_wood, dry wood
+air, air
+andesite, andesite
+birch_leaves, light tree leaves
+brown_concrete, brown stone
+brown_concrete_powder, dirty floor
+clay, clay
+coarse_dirt, coarse dirt
+dark_oak_leaves, dark tree leaves
+dark_oak_wood, wet wood
+dirt, dirt makes up the ground in the swamp
+grass_block, grass can only grow on the surface
+green_terracotta, green stone block making up the ground
+iron_bars, stone decoration
+jungle_sapling, bush
+kelp, kelp
+kelp_plant, kelp plant
+lily_pad, lily pads tend to rest on the waters surface
+lime_terracotta, green terracotta making up the ground
+oak_button, wood knoll
+oak_fence, branch
+sea_pickle, sea pickles found beneath the water
+seagrass, seagrass
+stone, stone making up the ground
+stone_button, stone button used to decorate trees and rocks
+tall_seagrass, tall seagrass found in the swamp water
+vine, vine hanging off tree leaves
+water, swamp water

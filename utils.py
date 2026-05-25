@@ -39,3 +39,21 @@ def save_pkl(obj, name, prepath='output/'):
 def load_pkl(name, prepath='output/'):
     with open(prepath + name + '.pkl', 'rb') as f:
         return pickle.load(f)
+
+def calculate_anchor_location(block2repr, tag, aliases_dict):
+    tagged_embeddings = []
+    for i, block in enumerate(block2repr.keys()):
+        clean_block = block.replace("minecraft:", "")
+        if tag in aliases_dict[clean_block][1]:
+            tagged_embeddings.append(block2repr[block])
+    return np.mean(tagged_embeddings, axis=0)
+
+def get_tag(block_name: str, aliases_dict: dict) -> str:
+        clean_name = block_name.replace("minecraft:", "")
+        # Test original naming variations (underscores vs spaces) to match pickle state
+        for variant in [clean_name, clean_name.replace(" ", "_"), clean_name.replace("_", " ")]:
+            if variant in aliases_dict:
+                val = aliases_dict[variant]
+                if isinstance(val, (tuple, list)) and len(val) > 1:
+                    return val[1]
+        return ""

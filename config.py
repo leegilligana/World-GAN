@@ -8,7 +8,7 @@ import torch
 from torch import cuda
 from tap import Tap
 
-from utils import set_seed, load_pkl
+from utils import set_seed, load_pkl, calculate_anchor_location
 
 
 class Config(Tap):
@@ -24,6 +24,7 @@ class Config(Tap):
     input_names: List[str] = ["lvl_1-1.txt", "lvl_1-2.txt"]
     # use mulitple inputs for training (use --input-names instead of --input-name)
     use_multiple_inputs: bool = False
+    gravity_tag: str = None  # which tag to use for gravity (if use_gravity is True)
 
     # if minecraft is used, which coords are used from the world? Which world do we save to?
     input_area_name: str = "default"  # needs to be a string from the coord dictionary in input folder
@@ -111,6 +112,16 @@ class Config(Tap):
             #                            prepath='/home/awiszus/Project/TOAD-GAN/input/minecraft/')
             self.block2repr = load_pkl("representations",
                                         f"output\\block2vec\\{self.input_area_name}\\")
-        
+        elif self.repr_type == "bert":
+            # self.block2repr = load_pkl('prim_cutout_representations_ruins',
+            #                            prepath='/home/awiszus/Project/TOAD-GAN/input/minecraft/')
+            self.block2repr = load_pkl("natural_representations",
+                                        f"output\\bert_embeddings\\{self.input_area_name}\\")
+            
+            if self.gravity_tag:
+                aliases_dict = load_pkl("aliases", f"output\\bert_embeddings\\{self.input_area_name}\\")
+                self.ground_anchor = calculate_anchor_location(self.block2repr, "ground", aliases_dict)
+                self.tree_anchor = calculate_anchor_location(self.block2repr, self.gravity_tag, aliases_dict)
+                print(f"ground anchor: {self.ground_anchor}, {self.gravity_tag} anchor: {self.tree_anchor}")
         else:
             AttributeError("unexpected repr_type, use [None, block2vec, autoencoder]" )
