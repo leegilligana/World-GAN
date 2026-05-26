@@ -25,6 +25,8 @@ class Config(Tap):
     # use mulitple inputs for training (use --input-names instead of --input-name)
     use_multiple_inputs: bool = False
     gravity_tag: str = None  # which tag to use for gravity (if use_gravity is True)
+    anchors: List[str] = ['ground', 'tree', 'decor', 'water', 'air'] # which tags to use for anchors in gravity loss, if use_gravity is True
+    anchor_locations: dict = {}  # will be filled with anchor locations if gravity is used, format {anchor_name: location}
 
     # if minecraft is used, which coords are used from the world? Which world do we save to?
     input_area_name: str = "default"  # needs to be a string from the coord dictionary in input folder
@@ -120,8 +122,8 @@ class Config(Tap):
             
             if self.gravity_tag:
                 aliases_dict = load_pkl("aliases", f"output\\bert_embeddings\\{self.input_area_name}\\")
-                self.ground_anchor = calculate_anchor_location(self.block2repr, "ground", aliases_dict)
-                self.tree_anchor = calculate_anchor_location(self.block2repr, self.gravity_tag, aliases_dict)
-                print(f"ground anchor: {self.ground_anchor}, {self.gravity_tag} anchor: {self.tree_anchor}")
+                for anchor in self.anchors:
+                    anchor_location = calculate_anchor_location(self.block2repr, anchor, aliases_dict)
+                    self.anchor_locations[anchor] = anchor_location
         else:
             AttributeError("unexpected repr_type, use [None, block2vec, autoencoder]" )

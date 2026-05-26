@@ -16,7 +16,7 @@ from generate_noise import generate_spatial_noise
 from minecraft.level_utils import one_hot_to_blockdata_level, save_level_to_world, clear_empty_world
 from minecraft.level_renderer import render_minecraft
 from models import calc_gradient_penalty, save_networks
-from utils import interpolate3D
+from utils import interpolate3D, gravity_loss
 
 
 def update_noise_amplitude(z_prev, real, opt):
@@ -25,7 +25,7 @@ def update_noise_amplitude(z_prev, real, opt):
     return opt.noise_update * RMSE
 
 
-def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scale, noise_amplitudes, opt, gravity_anchors=None):
+def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scale, noise_amplitudes, opt):
     """ Train one scale. D and G are the current discriminator and generator, reals are the scaled versions of the
     original level, generators and noise_maps contain information from previous scales and will receive information in
     this scale, input_from_previous_scale holds the noise map and images from the previous scale, noise_amplitudes hold
@@ -238,7 +238,13 @@ def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scal
                 output = D(fake)
 
                 errG = -output.mean()
-                errG.backward(retain_graph=False)
+
+                # Determine which backward passes will occur to manage retain_graph correctly
+                has_rec_loss = opt.alpha != 0
+                has_gravity = current_scale == 0 and opt.gravity_tag is not None and hasattr(opt, 'token_tags')
+                
+                # First backward: errG (retain if more passes coming)
+                errG.backward(retain_graph=(has_rec_loss or has_gravity))
 
                 grads_after = []
                 cos_sim = []
@@ -250,24 +256,55 @@ def train_single_scale(D, G, reals, generators, noise_maps, input_from_prev_scal
 
                 grad_g = grads_after
 
-                if opt.alpha != 0:  # i. e. we are trying to find an exact recreation of our input in the lat space
+                # Initialize gravity loss metrics
+                loss_gravity_val = 0.0
+                weighted_gravity_val = 0.0
+
+                if has_rec_loss:  # i. e. we are trying to find an exact recreation of our input in the lat space
                     Z_opt = opt.noise_amp * z_opt + z_prev
                     G_rec = G(Z_opt.detach(), z_prev, temperature=1)
                     rec_loss = opt.alpha * F.mse_loss(G_rec, real)
-                    rec_loss.backward(retain_graph=False)  # TODO: Check for unexpected argument retain_graph=True
+                    # Second backward: rec_loss (retain if gravity coming)
+                    rec_loss.backward(retain_graph=has_gravity)
                     rec_loss = rec_loss.detach()
                 else:  # We are not trying to find an exact recreation
                     rec_loss = torch.zeros([])
                     Z_opt = z_opt
+                
+                if has_gravity:
+                    loss_gravity = gravity_loss(
+                        fake_embeddings=fake,
+                        target_tag=opt.gravity_tag,
+                        token_tags=opt.token_tags,
+                        max_steps=25
+                    )
+                    
+                    lambda_gravity = 3.0  # Scale 0 layout enforcement weight
+                    weighted_gravity = lambda_gravity * loss_gravity
+                    # Third backward: gravity (last, so retain_graph=False)
+                    weighted_gravity.backward(retain_graph=False)
+                     
+                    # Update tracking values
+                    loss_gravity_val = loss_gravity.item()
+                    weighted_gravity_val = weighted_gravity.item()
 
                 optimizerG.step()
 
         # More Logging:
         if step % 10 == 0:
-            wandb.log({f"noise_amplitude@{current_scale}": opt.noise_amp,
-                       f"rec_loss@{current_scale}": rec_loss.item(),
-                       f"G_grad@{current_scale}": diff_g},
-                      step=step, commit=True)
+            wandb.log({
+                f"noise_amplitude@{current_scale}": opt.noise_amp,
+                f"G_grad@{current_scale}": diff_g,
+                
+                # Raw Component Metrics
+                f"adversarial_G_loss@{current_scale}": errG.item(),
+                f"raw_rec_loss@{current_scale}": rec_loss.item() / opt.alpha if opt.alpha != 0 else 0.0,
+                f"raw_gravity_loss@{current_scale}": loss_gravity_val,
+                
+                # True Weighted Contribution Comparison
+                f"contribution_rec_loss@{current_scale}": rec_loss.item(),
+                f"contribution_gravity_loss@{current_scale}": weighted_gravity_val,
+            }, step=step, commit=True)
 
         # Rendering and logging images of levels
         if epoch % 500 == 0 or epoch == (opt.niter - 1):

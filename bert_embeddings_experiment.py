@@ -1,6 +1,7 @@
 from typing import List
 from utils import load_pkl, save_pkl
 import torch
+import sys
 import transformers
 
 def optimize_mde(X_high: torch.Tensor, embedding_dim: int = 16, steps: int = 1000, lr: float = 0.01) -> torch.Tensor:
@@ -24,7 +25,7 @@ model = transformers.BertModel.from_pretrained('bert-base-uncased')
 model.eval()
 tokenizer = transformers.BertTokenizer.from_pretrained('bert-base-uncased')
 
-location = "swamp2"
+location = sys.argv[1] if len(sys.argv) > 1 else "swamp"
 prepath = f"C:\\Users\\aidan\\source\\repos\\World-GAN\\output\\block2vec\\{location}\\"
 output_path = f"C:\\Users\\aidan\\source\\repos\\World-GAN\\output\\bert_embeddings\\{location}\\"
 

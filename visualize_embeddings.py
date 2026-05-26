@@ -46,7 +46,7 @@ class BertEmbeddingVisualizer:
         return self.textures[block]
 
     def _compute_cluster_averages(self, keys, embeddings, aliases_dict):
-        categories = ['air', 'tree', 'ground', 'water']
+        categories = ['air', 'tree', 'ground', 'water', 'decor']
         avg_embeddings = []
         avg_labels = []
         

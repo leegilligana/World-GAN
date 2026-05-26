@@ -13,6 +13,7 @@ from minecraft.level_renderer import render_minecraft
 from models import init_models, reset_grads, restore_weights
 from models.generator import Level_GeneratorConcatSkip2CleanAdd
 from train_single_scale import train_single_scale
+from utils import load_pkl
 
 
 def calc_lowest_possible_scale(level, kernel_size, num_layers):
@@ -32,6 +33,23 @@ def train(real, opt: Config):
     generators = []
     noise_maps = []
     noise_amplitudes = []
+
+    # Compute token_tags mapping if gravity loss is enabled
+    if opt.gravity_tag is not None and hasattr(opt, 'token_list') and opt.token_list:
+        if opt.repr_type == "bert":
+            try:
+                aliases_dict = load_pkl("aliases", f"output\\bert_embeddings\\{opt.input_area_name}\\")
+                opt.token_tags = {}
+                for tok in opt.token_list:
+                    clean_tok = tok.replace("minecraft:", "")
+                    if clean_tok in aliases_dict and len(aliases_dict[clean_tok]) > 1:
+                        tag = aliases_dict[clean_tok][1]
+                        opt.token_tags[tok] = tag
+            except Exception as e:
+                print(f"Warning: could not load token_tags for gravity loss: {e}")
+                opt.token_tags = {}
+        else:
+            opt.token_tags = {}
 
     min_scales = calc_lowest_possible_scale(real, opt.ker_size, opt.num_layer)
 
@@ -117,6 +135,8 @@ def train(real, opt: Config):
         D, G = init_models(opt, use_softmax)
 
         # Actually train the current scale
+        if current_scale == 0:
+            anchor_locations = opt.anchor_locations
         z_opt, input_from_prev_scale, G = train_single_scale(D,  G, reals, generators, noise_maps,
                                                              input_from_prev_scale, noise_amplitudes, opt)
 
