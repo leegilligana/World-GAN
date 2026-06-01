@@ -24,14 +24,27 @@ class QuantitativeExperimentArgs(Tap):
     metrics: List[str] = ["levenshtein", "tpkldiv"]
     tpkldiv_pattern_sizes: List[int] = [5, 10]
     tpkldiv_weight: float = 0.5
+    cuda: bool = True
 
     def process_args(self) -> None:
         super().process_args()
         os.makedirs(self.output_dir, exist_ok=True)
+        if self.cuda and torch.cuda.is_available():
+            self.device = "cuda"
+        else:
+            if self.cuda:
+                logger.warning("CUDA requested but not available; falling back to CPU")
+            self.device = "cpu"
+
+
+def to_numpy(array: Union[np.ndarray, torch.Tensor]) -> np.ndarray:
+    if isinstance(array, torch.Tensor):
+        return array.detach().cpu().numpy()
+    return np.asarray(array)
 
 
 def compute_levenshtein(real: np.ndarray, generated: List[np.ndarray]):
-    generated_str = ["".join(gen.flatten().astype(str)) for gen in generated]
+    generated_str = ["".join(to_numpy(gen).flatten().astype(str)) for gen in generated]
     distances = [levenshtein_distance(gen_str_1, gen_str_2)
                  for gen_str_1, gen_str_2 in product(generated_str, generated_str)]
     return np.mean(distances), np.var(distances)
@@ -65,6 +78,7 @@ def compute_tpkldiv(real: np.ndarray, generated: List[np.ndarray], pattern_sizes
 
 
 def get_pattern_counts(level: np.ndarray, pattern_size: int):
+    level = to_numpy(level)
     pattern_counts = defaultdict(int)
     for up in range(level.shape[0] - pattern_size + 1):
         for left in range(level.shape[1] - pattern_size + 1):
@@ -89,14 +103,14 @@ def compute_pattern_counts(levels: List[np.ndarray], pattern_size: int):
     return pattern_counts
 
 
-def load_level(path: Union[str, Path]) -> np.ndarray:
-    return torch.load(str(path))
+def load_level(path: Union[str, Path], device: str = "cpu") -> torch.Tensor:
+    return torch.load(str(path), map_location=device)
 
 
-def load_levels(run_dir: str):
+def load_levels(run_dir: str, device: str = "cpu"):
     samples_path = Path(run_dir).joinpath("random_samples")
-    real = load_level(samples_path.joinpath("real_bdata.pt"))
-    generated = [load_level(str(path)) for path in
+    real = load_level(samples_path.joinpath("real_bdata.pt"), device=device)
+    generated = [load_level(str(path), device=device) for path in
                  samples_path.joinpath("torch_blockdata").glob("*.pt")]
     logger.info("Found {} levels in {}", len(generated), run_dir)
     return real, generated
@@ -109,7 +123,7 @@ def write_results(output_dir: str, results: Dict):
 
 def main():
     args = QuantitativeExperimentArgs().parse_args()
-    real, generated = load_levels(args.run_dir)
+    real, generated = load_levels(args.run_dir, device=args.device)
     results = dict()
     if "tpkldiv" in args.metrics:
         mean_tpkldiv, var_tpkldiv = compute_tpkldiv(

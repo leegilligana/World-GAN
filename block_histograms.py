@@ -31,8 +31,10 @@ if __name__ == '__main__':
     df0 = pd.DataFrame()
     t0_dict = {}
     for j, tok in enumerate(token_names):
-        t0_dict[pruned_names[j]] = (t0[:] == j).sum()
-    df0 = df0.append(t0_dict, ignore_index=True)
+        # convert torch scalar to Python int for pandas/Seaborn compatibility
+        t0_dict[pruned_names[j]] = int(((t0[:] == j).sum()).item())
+    # append deprecated in newer pandas; use concat with a single-row DataFrame
+    df0 = pd.concat([df0, pd.DataFrame([t0_dict])], ignore_index=True)
 
     sorted_names = sorted(t0_dict, key=t0_dict.get, reverse=True)
 
@@ -45,11 +47,13 @@ if __name__ == '__main__':
         t_mat[i] = t.reshape(-1)
         sum_dict = {}
         for j, tok in enumerate(token_names):
-            sum_dict[pruned_names[j]] = (t[:] == j).sum()  # / t0_dict[pruned_names[j]]
+            # convert torch scalar to Python int
+            sum_dict[pruned_names[j]] = int(((t[:] == j).sum()).item())  # / t0_dict[pruned_names[j]]
         c2, p = chisquare(list(sum_dict.values()), list(t0_dict.values()))
         chi2_vals.append(c2)
         p_vals.append(p)
-        df = df.append(sum_dict, ignore_index=True)
+        # append deprecated in newer pandas; use concat
+        df = pd.concat([df, pd.DataFrame([sum_dict])], ignore_index=True)
 
     print("Mean chi2 and p: ", sum(chi2_vals)/len(chi2_vals), sum(p_vals)/len(p_vals))
 
