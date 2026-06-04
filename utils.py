@@ -76,11 +76,9 @@ def gravity_loss(fake_embeddings, target_tag, token_tags, max_steps=25):
     B, C, H, W, D = fake_embeddings.shape
     device = fake_embeddings.device
 
-    # Validate preconditions
     if target_tag is None or not token_tags:
         return torch.tensor(0.0, device=device, requires_grad=True)
 
-    # Group token indices by tag
     tag_to_indices = {}
     for i, tok in enumerate(token_tags.keys()):
         tag = token_tags[tok]
@@ -91,10 +89,8 @@ def gravity_loss(fake_embeddings, target_tag, token_tags, max_steps=25):
     if 'ground' not in tag_to_indices or target_tag not in tag_to_indices:
         return torch.tensor(0.0, device=device, requires_grad=True)
 
-    # Convert raw generator outputs into token probabilities if needed
     token_probs = F.softmax(fake_embeddings, dim=1)
 
-    # Aggregate token probabilities by tag: sum probabilities of all tokens with the same tag
     p_ground = torch.zeros((B, H, W, D), device=device, dtype=token_probs.dtype)
     for i in tag_to_indices['ground']:
         p_ground = p_ground + token_probs[:, i, :, :, :]
@@ -103,31 +99,25 @@ def gravity_loss(fake_embeddings, target_tag, token_tags, max_steps=25):
     for i in tag_to_indices[target_tag]:
         p_target = p_target + token_probs[:, i, :, :, :]
 
-    # innate_support and conductivity fields
     innate_support = p_ground
     conductivity = p_target
     support = innate_support.clone()
 
-    # 3x3x3 kernel: propagates support from same and lower layers only
     kernel = torch.ones((3, 3, 3), dtype=fake_embeddings.dtype, device=device)
-    kernel[2, :, :] = 0.0  # disallow propagation from above (z+1)
-    kernel = kernel.unsqueeze(0).unsqueeze(0)  # (1, 1, 3, 3, 3)
+    kernel[2, :, :] = 0.0  
+    kernel = kernel.unsqueeze(0).unsqueeze(0)
     kernel_sum = kernel.sum()
     if kernel_sum > 0:
         kernel = kernel / kernel_sum
 
-    # Iterative diffusion: propagate support upward
     for _ in range(max_steps):
-        # Reorder (B, H, W, D) -> (B, 1, D, H, W) for conv3d
         support_reordered = support.permute(0, 3, 1, 2).unsqueeze(1)
         neighbor_sum = F.conv3d(support_reordered, kernel, padding=1)
         neighbor_sum = neighbor_sum.squeeze(1).permute(0, 2, 3, 1)  # back to (B, H, W, D)
 
-        # Update support: voxels gain support from neighbors weighted by conductivity
         support = innate_support + conductivity * neighbor_sum
         support = support.clamp(0.0, 1.0)
 
-    # Penalize target-tag voxels that lack propagated support
     penalty = conductivity * (1.0 - support) ** 2
     loss = penalty.mean()
     return loss
